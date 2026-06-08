@@ -6,13 +6,12 @@ export default defineConfig({
   server: {
     proxy: {
       '/api/anthropic': {
-        target: 'https://api.anthropic.com',
+        target: 'https://openrouter.ai',
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/anthropic/, ''),
+        rewrite: (path) => path.replace(/^\/api\/anthropic/, '/api'),
         headers: {
-          'x-api-key': 'YOUR_ANTHROPIC_API_KEY',
-          'anthropic-version': '2023-06-01',
-          'anthropic-dangerous-direct-browser-access': 'true',
+          'Authorization': 'Bearer REDACTED',
+          'HTTP-Referer': 'http://localhost:5173',
         },
       },
     },
