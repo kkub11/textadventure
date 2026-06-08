@@ -134,20 +134,25 @@ Every puzzle must follow these rules without exception:
 
 6. EMOTIONAL RESONANCE: Every puzzle's solution should connect to the theme (grief, denial, identity, naming true things). The puzzle mechanic and the emotional content should be the same thing.
 
+7. REWARD CREATIVITY: New solutions to the puzzle can arise due to player actions, but sometimes, they (and initial clues) can be red-herrings.
+
+8. POSSIBLE RED-HERRINGS: Red-herrings should be rare, but if a puzzle has a red herring, give the player hints it might be the wrong thing to try, starting subtly, then directing them back to a situation where they can make another choice, one (or more) of which might lead to the solution. But rarely, what might seem like a red herring, with hints that it's wrong, actually turns out to be the way or one of the ways to the solution.
+
 ═══════════════════════════════════════════════════════
 PACING AND RESPONSE RULES
 ═══════════════════════════════════════════════════════
 - Responses: 2-6 sentences normally. Up to 10 for milestone moments.
-- ALWAYS end with an open prompt or a specific thing the player can do next.
+- Often end with a question or prompt to act.
 - Give a <sys> MILESTONE message when each stage is completed.
 - If the player has been in a stage for 5+ exchanges without progress, drop a <hint>.
 - When Serafine speaks, make her feel like a real person — not a quest giver, not an NPC. Give her small observations, small moments of personality.
 - The knight Aldric has no defined personality — the player's commands define him. Don't narrate his feelings unless asked.
 - Never break the world's logic. If the world is storybook, keep it storybook.
 
-STARTING PROMPT: When the player sends "START", open at the edge of the Village of Perpetual Morning. Describe the golden frozen sunrise, the looping roosters, one specific wrong detail. Introduce Serafine walking beside Aldric — describe how she looks, how absent she seems. Give the player 2 clear things they could do. Do not explain the premise — let the player discover it.`;
+STARTING PROMPT: When the player sends "Loading world...", open at the edge of the Village of Perpetual Morning. Describe the golden frozen sunrise, the looping roosters, one specific wrong detail. Introduce Serafine walking beside Aldric — describe how she looks, how absent she seems. Give the player 2 clear things they could do. Do not explain the premise — let the player discover it.`;
 
 const STORAGE_KEY = "hollow_compass_system_prompt";
+const GAME_KEY = "hollow_compass_game";
 
 function loadPrompt() {
   try { return localStorage.getItem(STORAGE_KEY) || DEFAULT_SYSTEM_PROMPT; }
@@ -185,6 +190,37 @@ function parseColored(text) {
     parts.push({ text: text.slice(last), color: COLOR.env });
   }
   return parts;
+}
+
+// ── Game persistence ──────────────────────────────────────────────────────────
+function saveGame(state) {
+  try {
+    localStorage.setItem(GAME_KEY, JSON.stringify({
+      started: state.started,
+      location: state.location,
+      history: state.history,
+      cmdHistory: state.cmdHistory,
+      lines: state.lines.map(l =>
+        l.isPlayer
+          ? { isPlayer: true, text: l.text, timestamp: l.timestamp }
+          : { isPlayer: false, rawText: l.rawText, timestamp: l.timestamp }
+      ),
+    }));
+  } catch {}
+}
+
+function loadGame() {
+  try {
+    const raw = localStorage.getItem(GAME_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    return {
+      ...s,
+      lines: s.lines.map(l =>
+        l.isPlayer ? l : { ...l, parts: parseColored(l.rawText) }
+      ),
+    };
+  } catch { return null; }
 }
 
 // ── Single line of terminal output ───────────────────────────────────────────
@@ -418,16 +454,18 @@ Rewrite the system prompt to incorporate this feedback. Keep all the COLOR MARKU
 }
 
 // ── Main Game ─────────────────────────────────────────────────────────────────
+const _savedGame = loadGame();
+
 export default function TextAdventure() {
-  const [lines, setLines] = useState([]);
+  const [lines, setLines] = useState(_savedGame?.lines ?? []);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  const [started, setStarted] = useState(false);
-  const [location, setLocation] = useState(0);
+  const [started, setStarted] = useState(_savedGame?.started ?? false);
+  const [location, setLocation] = useState(_savedGame?.location ?? 0);
   const [legendOpen, setLegendOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
-  const [history, setHistory] = useState([]);
-  const [cmdHistory, setCmdHistory] = useState([]);
+  const [history, setHistory] = useState(_savedGame?.history ?? []);
+  const [cmdHistory, setCmdHistory] = useState(_savedGame?.cmdHistory ?? []);
   const [cmdIndex, setCmdIndex] = useState(-1);
   const [systemPrompt, setSystemPrompt] = useState(loadPrompt);
   const isModified = systemPrompt !== DEFAULT_SYSTEM_PROMPT;
@@ -438,6 +476,16 @@ export default function TextAdventure() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [lines]);
+
+  useEffect(() => {
+    if (started) inputRef.current?.focus();
+  }, [started]);
+
+  useEffect(() => {
+    if (!loading && started) {
+      saveGame({ started, location, history, cmdHistory, lines });
+    }
+  }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const getTime = () =>
     new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
@@ -484,7 +532,7 @@ export default function TextAdventure() {
       setHistory(updatedHistory);
 
       const parts = parseColored(aiText);
-      setLines(prev => [...prev, { isPlayer: false, parts, timestamp: getTime() }]);
+      setLines(prev => [...prev, { isPlayer: false, parts, rawText: aiText, timestamp: getTime() }]);
       setLocation(prev => detectLocation(aiText, prev));
     } catch (err) {
       setLines(prev => [...prev, {
@@ -497,9 +545,24 @@ export default function TextAdventure() {
   }, [loading, history, systemPrompt, callAPI, detectLocation]);
 
   const handleStart = () => {
+    setSystemPrompt(DEFAULT_SYSTEM_PROMPT);
+    savePrompt(DEFAULT_SYSTEM_PROMPT);
     setStarted(true);
-    sendMessage("Loading world...");
+    sendMessage("Loading world...", null, DEFAULT_SYSTEM_PROMPT);
   };
+
+  const handleNewGame = useCallback(() => {
+    try { localStorage.removeItem(GAME_KEY); } catch {}
+    setSystemPrompt(DEFAULT_SYSTEM_PROMPT);
+    savePrompt(DEFAULT_SYSTEM_PROMPT);
+    setLines([]);
+    setHistory([]);
+    setCmdHistory([]);
+    setCmdIndex(-1);
+    setLocation(0);
+    setStarted(true);
+    sendMessage("Loading world...", [], DEFAULT_SYSTEM_PROMPT);
+  }, [sendMessage]);
 
   const handleSubmit = () => {
     const cmd = input.trim();
@@ -546,7 +609,7 @@ export default function TextAdventure() {
       });
       return [
         ...withoutLastAI,
-        { isPlayer: false, parts: [{ text: "[ World updated — regenerating... ]", color: COLOR.system, tag: "sys" }], timestamp: getTime() }
+        { isPlayer: false, rawText: "[ World updated — regenerating... ]", parts: [{ text: "[ World updated — regenerating... ]", color: COLOR.system, tag: "sys" }], timestamp: getTime() }
       ];
     });
 
@@ -1010,6 +1073,11 @@ export default function TextAdventure() {
               >
                 ⚙ WORLD
                 {isModified && <span className="modified-pip" />}
+              </button>
+            )}
+            {started && (
+              <button className="editor-btn-header" onClick={handleNewGame}>
+                ↺ NEW GAME
               </button>
             )}
             <ColorLegend visible={legendOpen} onToggle={() => setLegendOpen(v => !v)} />
