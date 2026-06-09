@@ -899,7 +899,7 @@ function SavesPanel({ onClose, onLoad }) {
 function ThemePanel({ current, onSelect, onClose }) {
   return (
     <div className="editor-overlay">
-      <div className="editor-panel" style={{ maxWidth: 480 }}>
+      <div className="theme-panel">
         <div className="editor-header">
           <span className="editor-title">◐ THEME</span>
           <button className="editor-close" onClick={onClose}>✕</button>
@@ -1597,15 +1597,30 @@ export default function TextAdventure() {
         .save-actions { display: flex; gap: 8px; margin-top: 4px; }
 
         /* Theme picker */
+        .theme-panel {
+          background: var(--bg2);
+          border: 2px solid var(--modal-accent);
+          border-radius: 14px;
+          box-shadow: 0 12px 48px rgba(0,0,0,0.7);
+          width: min(320px, 92vw);
+          display: flex; flex-direction: column;
+          font-family: var(--font);
+          overflow: hidden;
+        }
+        .theme-panel .editor-header {
+          background: var(--bg);
+          border-bottom: 1px solid var(--modal-accent);
+        }
         .theme-option {
           display: flex; align-items: center; gap: 12px;
-          background: transparent; border: 1px solid var(--modal-border);
+          background: transparent; border: none; border-top: 1px solid var(--modal-border);
           color: var(--text); font-family: var(--font); font-size: 0.8em;
-          letter-spacing: 1px; padding: 10px 14px; cursor: pointer;
+          letter-spacing: 1px; padding: 11px 16px; cursor: pointer;
           transition: all 0.15s; text-align: left; width: 100%;
         }
-        .theme-option:hover { border-color: var(--modal-accent); background: var(--modal-bg); }
-        .theme-option.active { border-color: var(--modal-accent); background: var(--modal-bg); }
+        .theme-option:first-child { border-top: none; }
+        .theme-option:hover { background: var(--modal-bg); color: var(--modal-accent); }
+        .theme-option.active { background: var(--modal-bg); color: var(--modal-accent); }
         .theme-label { flex: 1; }
         .theme-check { color: var(--modal-accent); font-size: 0.9em; }
         .theme-swatch {
