@@ -149,7 +149,7 @@ PACING AND RESPONSE RULES
 - The knight Aldric has no defined personality — the player's commands define him. Don't narrate his feelings unless asked.
 - Never break the world's logic. If the world is storybook, keep it storybook.
 
-STARTING PROMPT: When the player sends "Loading world...", open at the edge of the Village of Perpetual Morning. Describe the golden frozen sunrise, the looping roosters, one specific wrong detail. Introduce Serafine walking beside Aldric — describe how she looks, how absent she seems. Give the player 2 clear things they could do. Do not explain the premise — let the player discover it.`;
+STARTING PROMPT: When the player sends "Loading world...", first, introduce the quest: the player is Sir Aldric who has undertaken a quest to save the princess. Then open at the edge of the Village of Perpetual Morning. Describe the golden frozen sunrise, the looping roosters, one specific wrong detail. Introduce Serafine walking beside Aldric — describe how she looks, how absent she seems. Prompt the player with a sense of what they may wish to do and a sense of urgency. Do not explain the premise — let the player discover it.`;
 
 const STORAGE_KEY = "hollow_compass_system_prompt";
 const GAME_KEY = "hollow_compass_game";
@@ -192,19 +192,41 @@ function parseColored(text) {
   return parts;
 }
 
+const SAVES_KEY = "hollow_compass_saves";
+const STAGE_LABELS = ["VILLAGE", "FOREST", "CASTLE", "LAKE", "GARDEN"];
+
+function serializeLines(lines) {
+  return lines.map(l =>
+    l.isPlayer
+      ? { isPlayer: true, text: l.text, timestamp: l.timestamp }
+      : { isPlayer: false, rawText: l.rawText, timestamp: l.timestamp }
+  );
+}
+
+function deserializeLines(lines) {
+  return lines.map(l => l.isPlayer ? l : { ...l, parts: parseColored(l.rawText) });
+}
+
+function makePreview(lines) {
+  for (const l of lines) {
+    if (!l.isPlayer && l.rawText) {
+      const text = l.rawText.replace(/<[^>]+>/g, "").trim();
+      if (text) return text.slice(0, 80) + (text.length > 80 ? "…" : "");
+    }
+  }
+  return "";
+}
+
 // ── Game persistence ──────────────────────────────────────────────────────────
 function saveGame(state) {
   try {
     localStorage.setItem(GAME_KEY, JSON.stringify({
+      id: state.id,
       started: state.started,
       location: state.location,
       history: state.history,
       cmdHistory: state.cmdHistory,
-      lines: state.lines.map(l =>
-        l.isPlayer
-          ? { isPlayer: true, text: l.text, timestamp: l.timestamp }
-          : { isPlayer: false, rawText: l.rawText, timestamp: l.timestamp }
-      ),
+      lines: serializeLines(state.lines),
     }));
   } catch {}
 }
@@ -214,13 +236,41 @@ function loadGame() {
     const raw = localStorage.getItem(GAME_KEY);
     if (!raw) return null;
     const s = JSON.parse(raw);
-    return {
-      ...s,
-      lines: s.lines.map(l =>
-        l.isPlayer ? l : { ...l, parts: parseColored(l.rawText) }
-      ),
-    };
+    return { ...s, lines: deserializeLines(s.lines) };
   } catch { return null; }
+}
+
+function loadSaves() {
+  try { return JSON.parse(localStorage.getItem(SAVES_KEY) || "[]"); }
+  catch { return []; }
+}
+
+function upsertSave(slot) {
+  const saves = loadSaves();
+  const idx = saves.findIndex(s => s.id === slot.id);
+  if (idx >= 0) saves[idx] = slot;
+  else saves.unshift(slot);
+  try { localStorage.setItem(SAVES_KEY, JSON.stringify(saves)); } catch {}
+}
+
+function deleteSave(id) {
+  const saves = loadSaves().filter(s => s.id !== id);
+  try { localStorage.setItem(SAVES_KEY, JSON.stringify(saves)); } catch {}
+}
+
+// ── Inline markdown: **bold** and *italic* ────────────────────────────────────
+function renderInlineMarkdown(text, baseKey) {
+  const segments = [];
+  const regex = /(\*\*(.+?)\*\*|\*(.+?)\*)/g;
+  let last = 0, i = 0, match;
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > last) segments.push(<span key={`${baseKey}-t${i++}`}>{text.slice(last, match.index)}</span>);
+    if (match[2] !== undefined) segments.push(<strong key={`${baseKey}-b${i++}`}>{match[2]}</strong>);
+    else                        segments.push(<em     key={`${baseKey}-e${i++}`}>{match[3]}</em>);
+    last = regex.lastIndex;
+  }
+  if (last < text.length) segments.push(<span key={`${baseKey}-t${i}`}>{text.slice(last)}</span>);
+  return segments;
 }
 
 // ── Single line of terminal output ───────────────────────────────────────────
@@ -256,7 +306,7 @@ function TermLine({ parts, isPlayer, timestamp }) {
               display: "inline",
             }}
           >
-            {p.text}
+            {renderInlineMarkdown(p.text, i)}
           </span>
         );
       })}
@@ -453,6 +503,45 @@ Rewrite the system prompt to incorporate this feedback. Keep all the COLOR MARKU
   );
 }
 
+// ── Saves Panel ───────────────────────────────────────────────────────────────
+function SavesPanel({ onClose, onLoad }) {
+  const [saves, setSaves] = useState(() => loadSaves());
+
+  const handleDelete = (id) => {
+    deleteSave(id);
+    setSaves(loadSaves());
+  };
+
+  return (
+    <div className="editor-overlay">
+      <div className="editor-panel">
+        <div className="editor-header">
+          <span className="editor-title">◈ SAVED GAMES</span>
+          <button className="editor-close" onClick={onClose}>✕</button>
+        </div>
+        <div className="editor-body">
+          {saves.length === 0 && (
+            <p className="editor-hint">No saved games yet. Start a new game to create a save.</p>
+          )}
+          {saves.map(slot => (
+            <div key={slot.id} className="save-slot">
+              <div className="save-meta">
+                <span className="save-date">{slot.savedAt}</span>
+                <span className="save-stage">{STAGE_LABELS[slot.location] ?? `STAGE ${slot.location}`}</span>
+              </div>
+              <div className="save-preview">{slot.preview || "(no preview)"}</div>
+              <div className="save-actions">
+                <button className="editor-btn primary" onClick={() => { onLoad(slot); onClose(); }}>LOAD</button>
+                <button className="editor-btn secondary" onClick={() => handleDelete(slot.id)}>DELETE</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Main Game ─────────────────────────────────────────────────────────────────
 const _savedGame = loadGame();
 
@@ -462,8 +551,10 @@ export default function TextAdventure() {
   const [loading, setLoading] = useState(false);
   const [started, setStarted] = useState(_savedGame?.started ?? false);
   const [location, setLocation] = useState(_savedGame?.location ?? 0);
+  const [saveId, setSaveId] = useState(_savedGame?.id ?? null);
   const [legendOpen, setLegendOpen] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [savesOpen, setSavesOpen] = useState(false);
   const [history, setHistory] = useState(_savedGame?.history ?? []);
   const [cmdHistory, setCmdHistory] = useState(_savedGame?.cmdHistory ?? []);
   const [cmdIndex, setCmdIndex] = useState(-1);
@@ -481,9 +572,21 @@ export default function TextAdventure() {
     if (started) inputRef.current?.focus();
   }, [started]);
 
+  // Focus on mount if resuming a saved game (started is already true)
   useEffect(() => {
-    if (!loading && started) {
-      saveGame({ started, location, history, cmdHistory, lines });
+    if (started) inputRef.current?.focus();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Re-focus after each AI response (input was disabled during loading)
+  useEffect(() => {
+    if (!loading && started) inputRef.current?.focus();
+  }, [loading, started]);
+
+  useEffect(() => {
+    if (!loading && started && saveId) {
+      saveGame({ id: saveId, started, location, history, cmdHistory, lines });
+      const savedAt = new Date().toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+      upsertSave({ id: saveId, savedAt, location, preview: makePreview(lines), started, history, cmdHistory, lines: serializeLines(lines) });
     }
   }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -545,6 +648,8 @@ export default function TextAdventure() {
   }, [loading, history, systemPrompt, callAPI, detectLocation]);
 
   const handleStart = () => {
+    const newId = String(Date.now());
+    setSaveId(newId);
     setSystemPrompt(DEFAULT_SYSTEM_PROMPT);
     savePrompt(DEFAULT_SYSTEM_PROMPT);
     setStarted(true);
@@ -552,6 +657,8 @@ export default function TextAdventure() {
   };
 
   const handleNewGame = useCallback(() => {
+    const newId = String(Date.now());
+    setSaveId(newId);
     try { localStorage.removeItem(GAME_KEY); } catch {}
     setSystemPrompt(DEFAULT_SYSTEM_PROMPT);
     savePrompt(DEFAULT_SYSTEM_PROMPT);
@@ -562,7 +669,21 @@ export default function TextAdventure() {
     setLocation(0);
     setStarted(true);
     sendMessage("Loading world...", [], DEFAULT_SYSTEM_PROMPT);
+    setTimeout(() => inputRef.current?.focus(), 0);
   }, [sendMessage]);
+
+  const handleLoad = useCallback((slot) => {
+    const restoredLines = deserializeLines(slot.lines);
+    setSaveId(slot.id);
+    setLines(restoredLines);
+    setHistory(slot.history);
+    setCmdHistory(slot.cmdHistory ?? []);
+    setCmdIndex(-1);
+    setLocation(slot.location);
+    setStarted(true);
+    saveGame({ id: slot.id, started: true, location: slot.location, history: slot.history, cmdHistory: slot.cmdHistory ?? [], lines: slot.lines });
+    setTimeout(() => inputRef.current?.focus(), 0);
+  }, []);
 
   const handleSubmit = () => {
     const cmd = input.trim();
@@ -635,7 +756,7 @@ export default function TextAdventure() {
         }
 
         .game-root {
-          min-height: 100vh;
+          height: 100vh;
           display: flex;
           flex-direction: column;
           background: #080c10;
@@ -648,6 +769,7 @@ export default function TextAdventure() {
               #00ff9f04 2px,
               #00ff9f04 4px
             );
+          overflow: hidden;
         }
 
         .header {
@@ -658,6 +780,9 @@ export default function TextAdventure() {
           justify-content: space-between;
           flex-wrap: wrap;
           gap: 8px;
+          flex-shrink: 0;
+          background: #080c10;
+          z-index: 10;
         }
 
         .title-block { display: flex; flex-direction: column; }
@@ -720,6 +845,7 @@ export default function TextAdventure() {
           border-bottom: 1px solid #00ff9f11;
           background: #00ff9f04;
           overflow: hidden;
+          flex-shrink: 0;
         }
 
         .progress-line {
@@ -869,6 +995,7 @@ export default function TextAdventure() {
           align-items: center;
           gap: 8px;
           background: #00ff9f04;
+          flex-shrink: 0;
         }
 
         .prompt-arrow {
@@ -1056,9 +1183,24 @@ export default function TextAdventure() {
         .diff-same { color: #C8A2FF33; }
         .diff-added { color: #00FF9F; background: #00ff9f0a; }
         .diff-removed { color: #FF4466; background: #ff446610; text-decoration: line-through; }
+
+        .save-slot {
+          border: 1px solid #C8A2FF22; padding: 12px 14px;
+          display: flex; flex-direction: column; gap: 6px;
+          transition: border-color 0.15s;
+        }
+        .save-slot:hover { border-color: #C8A2FF44; }
+        .save-meta { display: flex; gap: 12px; align-items: center; }
+        .save-date { font-size: 0.72em; color: #C8A2FF99; letter-spacing: 1px; }
+        .save-stage {
+          font-size: 0.65em; letter-spacing: 2px; color: #00ff9f99;
+          border: 1px solid #00ff9f33; padding: 1px 7px;
+        }
+        .save-preview { font-size: 0.75em; color: #C8A2FF55; line-height: 1.5; }
+        .save-actions { display: flex; gap: 8px; margin-top: 4px; }
       `}</style>
 
-      <div className="game-root" onClick={() => !editorOpen && inputRef.current?.focus()}>
+      <div className="game-root" onClick={() => !editorOpen && !savesOpen && inputRef.current?.focus()}>
         <div className="header">
           <div className="title-block">
             <div className="game-title">THE WAKING KINGDOM</div>
@@ -1080,6 +1222,9 @@ export default function TextAdventure() {
                 ↺ NEW GAME
               </button>
             )}
+            <button className="editor-btn-header" onClick={() => setSavesOpen(true)}>
+              ◈ SAVES
+            </button>
             <ColorLegend visible={legendOpen} onToggle={() => setLegendOpen(v => !v)} />
           </div>
         </div>
@@ -1143,6 +1288,12 @@ export default function TextAdventure() {
           isModified={isModified}
           onClose={() => setEditorOpen(false)}
           onApprove={handleApprovePrompt}
+        />
+      )}
+      {savesOpen && (
+        <SavesPanel
+          onClose={() => setSavesOpen(false)}
+          onLoad={handleLoad}
         />
       )}
     </>
