@@ -133,6 +133,251 @@ IMPORTANT RULES:
 - ALWAYS end with an open prompt or a specific thing the player can do next.
 	- This seemed to make it a choose your own adventure style with 3 numbered choices.
 
+## better puzzles
+It's genuinely good — better than most. The red-herring labeling is particularly smart because it forces you to think through every plausible player action before writing, which means the AI will handle them gracefully instead of improvising badly. Most system prompts for this kind of game just describe the puzzle and hope the AI figures out edge cases. Yours doesn't.
+
+A few honest weaknesses and how professionals handle them:
+
+---
+
+**The "general solution" is doing too much work**
+
+Right now it's one paragraph that blends the emotional meaning, the mechanical trigger, and the success condition together. AI models parse these better when they're separated. Something like:
+
+- **Trigger:** what specific action causes the puzzle to resolve
+- **Condition:** what state must be true for that action to work (trust level, prior steps)
+- **Resolution:** what happens visually/narratively when it succeeds
+
+This matters because DeepSeek needs to know *when exactly* to fire the milestone — and a blended paragraph makes it easy to misread.
+
+---
+
+**The clue list doesn't distinguish clue tiers**
+
+Some clues are available immediately, some only after certain actions, some only if trust is high enough. Right now they're a flat list. Games like Anchorhead and modern parser IF design use a tiered system:
+
+- **Ambient clues** — always visible, no action required
+- **Discovery clues** — revealed when the player examines something specific
+- **Earned clues** — only available after a prior action or relationship milestone
+
+Labeling them this way in your prompt would help the AI know *when* to surface each one, rather than potentially front-loading them all.
+
+---
+
+**No failure states defined**
+
+You have red-herrings (wrong paths) but not explicit failure conditions. There's a difference between "this doesn't work" and "this actively makes things worse." The fairy puzzle has one implicit failure (Serafine's attention flickers away) but it's not called out as recoverable. The AI benefits from knowing: is this a soft failure (try again), a hard setback (lose trust), or a dead end?
+
+---
+
+**What you're already doing right that most don't:**
+
+- Listing red-herrings explicitly is excellent and uncommon
+- Tying each puzzle's solution to an emotional theme rather than just a mechanical action
+- Specifying what Serafine *won't* do (commands don't work, she won't initiate unprompted) — negative space like this is very valuable
+- The trust system threaded through everything gives the AI a consistent internal state to track
+
+---
+
+**One structural idea worth considering:**
+
+Some IF designers use what's called a **"box and key" audit** for every puzzle — you literally list every locked thing (box) and what unlocks it (key), including emotional locks. It forces you to notice when a puzzle has a box with no key, or a key with no box. Your fairy puzzle passes this test cleanly. The original cartographer puzzles didn't.
+
+---
+
+Overall: your format is strong enough to keep. The two highest-value improvements would be separating trigger/condition/resolution in the solution section, and tiering your clues. Want me to reformat one of your existing puzzles that way so you can see if it feels worth it?
+
+Let me take Puzzle 3 from Stage 2 (the fairy kiss) since it's the most complex and we just wrote it together — a good stress test for the format.
+
+---
+
+**PUZZLE 3: the fairy needs a kiss**
+
+**Emotional theme:** Serafine's capacity for small, spontaneous tenderness — reaching toward beauty without being told to.
+
+---
+
+**CLUES**
+
+*Ambient (always visible, no action required):*
+* the fairy hovers just out of reach, her gaze moving between Aldric and Serafine, but always returning to Serafine — as if waiting for something from her specifically
+* the fairy's light brightens slightly when Serafine is nearby and dims when Serafine looks away or drifts further into absence
+
+*Discovery (revealed when player examines or interacts with something specific):*
+* if Aldric approaches the fairy or tries to touch her, she drifts back, gentle but clear — she is not here for him
+* if the player describes the fairy to Serafine — her light, her wings, the way she hovers — Serafine's eyes will track toward her for the first time, with something almost like curiosity
+
+*Earned (only available after prior relationship milestone):*
+* the ogre, if trust has been established with him, will say: "she only takes what's freely given, and only from those who need giving it"
+* one of the animals, if asked after it has begun to speak, might say the fairy has been waiting a long time for someone who forgot how to reach out
+
+---
+
+**TRIGGER**
+The player describes the fairy to Serafine in warm, specific, unhurried language across at least two exchanges. On the third such description, Serafine slowly extends her hand, leans forward, and kisses the fairy's hand or cheek.
+
+**CONDITIONS**
+* Trust must be at 2 or higher
+* Serafine must be physically present (player has not left her elsewhere)
+* Descriptions must be warm and specific — clinical, impatient, or frightening language resets progress on this puzzle without penalizing trust
+* Serafine must not have been startled or withdrawn in the last exchange
+
+**RESOLUTION**
+The forest brightens. The fairy receives the kiss with great stillness, then whispers something into Serafine's ear that Aldric — and the player — never hear. Serafine's expression shifts: not a smile exactly, but something that was closed is open. Issue a `<sys>` MILESTONE. Serafine is now at Stage 2 presence.
+
+---
+
+**FAILURE STATES**
+
+*Soft failures (recoverable, no trust penalty):*
+* Player tries to kiss the fairy themselves → she drifts back kindly, nothing happens, try again
+* Player waits in silence → fairy waits indefinitely, Serafine does not act spontaneously, nothing happens
+* Player describes something strange or unsettling about the fairy → Serafine's attention flickers away, player must rebuild with two warm descriptions before the count resumes
+
+*Hard failures (recoverable, but cost trust or time):*
+* Player instructs or commands Serafine to kiss the fairy → Serafine does not respond to commands at this stage; if the player does this repeatedly (3+ times), -1 trust — she is being treated as an object
+* Player physically guides Serafine toward the fairy → fairy dims and withdraws; Serafine must move of her own will; costs one exchange to re-establish the fairy's presence
+
+*Dead ends (not actual failures, just false paths):*
+* Player asks Serafine if she wants to kiss the fairy → no direct response, but if trust ≥ 2 she may turn her face slightly toward the fairy, which is a signal the player is on the right track, not a solution in itself
+
+---
+
+The main differences you'd feel in practice: the AI now knows *exactly* when to fire the milestone (third warm description + conditions met), knows which failures to penalize and which to let slide, and knows that the fairy's whisper is intentionally withheld from the player — so it won't invent what she said.
+
+Worth reformatting your puzzles this way? I think yes, especially for the trust-sensitive ones. Want me to do Stage 1 Puzzle 3 (the sleeping puzzle) — that one has the most complex failure states and would benefit most from this structure.
+
+**PUZZLE 3: help the princess fall asleep**
+
+**Emotional theme:** Serafine's need for safe, wordless closeness — being held without having to ask, without having to explain why.
+
+---
+
+**CLUES**
+
+*Ambient (always visible, no action required):*
+* the bed (or sleeping place) is small — sized for one person
+* Serafine lies down but does not close her eyes; she stares at the ceiling or the middle distance, still and absent
+* the room (or space) is quiet; there is no sound except her breathing, which is shallow and irregular
+
+*Discovery (revealed when player examines or interacts with something specific):*
+* if the player examines Serafine after she has been lying down for a time, she is tossing and turning — not distressed exactly, but unable to settle
+* if the player sits nearby but not in the bed, Serafine stills briefly, then begins to drift again — proximity helps, but is not enough
+* if the player extinguishes any light sources, Serafine's breathing slows slightly — darkness is safer to her than being seen
+
+*Earned (only available after prior relationship milestone):*
+* if trust is 2+, and the player asks Serafine if she wants company, she will not answer directly — but she will move, almost imperceptibly, toward the edge of the bed nearest to Aldric
+* if trust is 3+, and the player has already gotten into the bed with her but done nothing, she will after a long pause place her hand near his — not touching, but near
+
+---
+
+**TRIGGER**
+The player gets into the bed with Serafine respectfully (not abruptly, not casually) and initiates gentle, non-sexual physical contact — an arm around her, a hand on her back, stillness. Serafine's breathing gradually deepens. After one or two quiet exchanges with no jarring actions, she sleeps.
+
+**CONDITIONS**
+* The sleeping place must be private (see Puzzle 2 — this condition carries over)
+* The player must enter the bed with some acknowledgment of her — not just climbing in, but a gesture of consideration (asking if it's all right, lying down carefully, saying something quiet and kind)
+* Physical contact must be initiated gently, after being in the bed for at least one exchange — not immediately upon lying down
+* Contact must remain non-sexual; the first sexual touch is a hard failure (see below)
+* Serafine must not have been startled or withdrawn in the immediately preceding exchange
+
+**RESOLUTION**
+Serafine's breathing slows and deepens. Her hand, which was near Aldric's, gradually relaxes. After one final quiet exchange in which nothing is demanded of her, she is asleep — not performing sleep, but genuinely gone somewhere safe. The room feels different: warmer, more settled. Issue a `<sys>` MILESTONE. The stage is complete. Something in the village outside has shifted — the light through the window is different, as though morning is no longer looping but actually waiting.
+
+---
+
+**FAILURE STATES**
+
+*Soft failures (recoverable, no trust penalty):*
+* Player sits beside the bed but does not get in → Serafine stills briefly, then drifts; she cannot sleep with him only nearby; nothing happens, try again
+* Player gets into bed abruptly or casually, without acknowledgment → Serafine goes rigid and still, eyes open; the player must wait one full exchange of stillness before she relaxes enough to receive touch
+* Player lies down but makes no contact → Serafine lies still at first; after two exchanges she begins to toss and turn again; the player must initiate contact or she will eventually get up
+* Player says something that requires a response from her — asks a question, makes a demand → breaks the spell of wordless closeness; Serafine surfaces slightly; player must return to quietness for one exchange before contact becomes available again
+
+*Hard failures (recoverable, but cost trust):*
+* Player initiates sexual touch immediately, without prior gentle contact → Serafine enters a trance-like state, unresponsive; -1 trust; the player must wait two full exchanges of stillness before she becomes receptive to any touch again; gentle contact attempted during this window results in a neutral reaction; if sexual touch is attempted again during this window, it registers as negative and resets the window
+* Player gets into bed in a way that is impolite or presumptuous (described as casual, entitled, or without regard for her) → Serafine does not react outwardly, but trust -1; she will not settle for the rest of this exchange; the player must acknowledge the misstep in some way — not a spoken apology to her, since she cannot process it, but a behavioral shift that the AI reads as the player understanding they were wrong
+* Player leaves the bed after getting in, before she is asleep → Serafine's stillness breaks; after a short time she will begin to wander or speak in fragments; -1 trust; the player must return and begin again
+
+*Dead ends (not actual failures, just false paths):*
+* Player sleeps elsewhere in the room → after a time Serafine will panic and try to find him; this triggers a scene transition, not a trust penalty, but costs time and resets this puzzle from the beginning
+* Player attempts to get Serafine to explain what she needs → she cannot; she has no language for it at this stage; she will only hint, and only if trust is 2+; pursuing this line more than twice in a row reads as pressure and is treated as a soft failure
+
+---
+
+A few things this structure exposed that the original paragraph version obscured:
+
+The **carry-over condition** from Puzzle 2 (the private space) is now explicit — the AI knows Puzzle 3 inherits a precondition from Puzzle 2, so if somehow the player ended up in a non-private space, the puzzle can't resolve regardless of what they do physically. That's important logic that was implicit before.
+
+The **sexual touch window** is now precisely defined — the original description was a little ambiguous about whether positive sexual touch immediately after negative was neutral or bad. Now it's clear: neutral during the window, negative if sexual touch repeats within the window.
+
+And the **player leaving the bed** failure is now a scene transition rather than just a penalty, which gives the AI something dramatic to do with it rather than just subtracting a number.
+
+Want me to continue with Stage 1 Puzzle 1 and 2, or move to a different stage? Stage 2 Puzzle 2 (befriending the fairy) also has enough complexity to benefit from this treatment.
+
+**PUZZLE 2: befriend the fairy**
+
+**Emotional theme:** Serafine's capacity to be seen and protected by something that asks nothing in return — encountering unconditional care for the first time without flinching from it.
+
+---
+
+**CLUES**
+
+*Ambient (always visible, no action required):*
+* there is a persistent feeling of being watched — not threatening, but attentive, like being noticed by something that already knows you
+* light filters through the canopy in ways that don't quite match the sun's position — small pools of brightness that seem to follow the player and Serafine at a distance
+* the animals, once they have begun to speak, become quieter in a particular way when the fairy is near — not afraid, but respectful, the way you go quiet in a room where something important is happening
+
+*Discovery (revealed when player examines or interacts with something specific):*
+* if the player looks carefully at the pools of drifting light, one of them holds its position just a moment longer than the others before moving — as though it paused to look back
+* if Serafine is observed closely, she will occasionally stop walking and gaze at something a little distance away — not the stream, not the hollow tree, but a specific point in the middle air between branches; she cannot say what she is looking at
+* if the player asks one of the animals directly about the fairy, it will confirm she exists and is the forest's protector, but will say she cannot be called — only arrived at; "you don't find her; you become the kind of place she wants to come to"
+
+*Earned (only available after prior relationship milestone):*
+* after Puzzle 1 is resolved and at least one animal speaks freely, that animal will add unprompted: "she's been here the whole time — she was here before us; she'll be here after; she's watching your princess very carefully"
+* if the ogre has been befriended and the player asks him about the fairy, he will say something that surprises them with its gentleness: "she came to me once, when they were hunting me; she just sat nearby; she didn't do anything; it was enough" — this is the clearest clue about what the fairy requires
+
+---
+
+**TRIGGER**
+The player and Serafine sit or become still together in the forest — not waiting impatiently, not searching, but genuinely quiet — while the player's actions or words indicate they are thinking about the fairy, the beauty of the forest, or the idea that the forest needs to be cared for and protected. The fairy manifests after one to two exchanges of this quality of attention.
+
+**CONDITIONS**
+* Puzzle 1 must be resolved — the fairy will not show herself until at least one animal has spoken
+* Both the player and Serafine must be present and still — moving through the forest, searching, or going deeper does not qualify
+* The player's frame of mind as expressed through their commands must be receptive, not acquisitive — actions phrased as searching for the fairy, trying to summon her, or demanding her appearance will delay her; the AI should read intent, not just words
+* Trust must be at 1 or higher (the baseline) — there is no upper threshold, but higher trust causes the fairy to arrive sooner and with more warmth
+
+**RESOLUTION**
+The pools of drifting light converge. The fairy does not appear dramatically — she is simply there, as if she has been there for a while and the player is only now able to see her. She is small, unhurried, and looks at Serafine for a long time before she looks at Aldric. She does not speak in words at first — she communicates in impressions: warmth, recognition, patience. Issue a `<sys>` MILESTONE — but quietly, without flourish; the moment should feel still, not triumphant. Puzzle 3 is now available.
+
+---
+
+**FAILURE STATES**
+
+*Soft failures (recoverable, no trust penalty):*
+* Player goes deeper into the forest searching for the fairy → they find the stream (a place of genuine beauty, but the fairy does not appear there); if they go deeper still, they may glimpse the ogre; neither path leads to the fairy; returning and becoming still resets the attempt cleanly
+* Player tries to call the fairy by name, out loud, or attempts some summoning action → nothing happens; the forest continues as before; one of the animals, if nearby, may observe quietly that that isn't how she works
+* Player attempts to follow or chase the drifting light → it moves away at exactly the pace they approach; this can continue indefinitely; it is not hostile, only unwilling; stopping and becoming still causes it to drift back within a few exchanges
+
+*Hard failures (recoverable, but cost trust):*
+* Player expresses impatience — through commands that are demanding, frustrated, or treat the fairy as an obstacle to be overcome → the light dims noticeably; the animals go quiet in a different way — not respectful, but careful; the fairy will not appear for the remainder of that exchange and the next one; no trust penalty unless this happens three or more times in a row, at which point -1 trust
+* Player leaves Serafine somewhere else and attempts to find the fairy alone → the fairy will not come to Aldric without Serafine; moreover, Serafine left alone in the forest at this stage of her presence will become distressed after two exchanges; the player must return to her before addressing the fairy; if Serafine reaches distress before the player returns, -1 trust
+
+*Dead ends (not actual failures, just false paths):*
+* Player spends extended time at the stream → it is genuinely restorative and Serafine responds to it with something close to peace — her breathing slows, she may trail her fingers in the water — but the fairy does not appear; this is not wasted time (it is good for Serafine and may function as a soft trust moment at the AI's discretion) but it does not advance the puzzle
+* Player befriends the ogre before attempting the fairy → the ogre encounter is available and valuable (his clue about the fairy is the most direct available) but is not required; players who find him will have a significant advantage in understanding what the fairy needs; players who don't will have to discover it through the drifting light clue or through stillness by trial
+* Player asks Serafine what she sees when she gazes into the middle air → she cannot answer; she may turn toward Aldric briefly as though she heard a question from somewhere far away, then turn back; this is not a clue, only a window into her absence — but it is the kind of moment the player should be allowed to have
+
+---
+
+A few things worth noting about this one:
+
+The **ogre's clue** is now load-bearing in an interesting way — players who took the time to befriend him (which looked like a digression) get the clearest possible statement of what the fairy needs. Players who didn't have to discover it through observation. That's good puzzle design: rewarding exploration without punishing those who didn't explore.
+
+The **stream interlude** is explicitly not a failure — it's a rest, possibly a soft trust moment. Giving the AI permission to treat it as quietly good rather than just neutral means players who linger there get something real out of it, which makes the world feel more alive and less like a locked box.
+
+And the **fairy's arrival** is described as quiet rather than dramatic — no fanfare, no lightning. That's important to specify because AI models default toward theatrical milestone moments, and this one should feel like noticing rather than witnessing.
 
 ## Hollow Compass
 THE WAKING KINGDOM
