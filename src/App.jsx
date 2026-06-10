@@ -307,10 +307,10 @@ PACING AND RESPONSE RULES
 
 STARTING PROMPT: When the player sends "Loading world...", first, introduce the player as Sir Aldric and how he has known the princess Serafine all his life. They have been close friends since childhood, and now, as adults, their relationship is something akin to courtship, but it's prolonged and almost innocent because the princess is so innocent. Then she fell ill. No one knows it was due to a trauma. All that is known is that she became catatonic, but instead of using that word, describe it, such as that she fell into a slumber and didn't awaken. After this, Aldric began to enter her dreams. Or was it the other way around? Slowly, he realized, they really were sharing the same dream, and through it he may not only learn what has befallen her but help her overcome it as well. After this introduction, open at the edge of the village. Describe it as if through the eyes of childlike innocence, wonder, and excitement. Introduce Serafine walking beside Aldric — describe how she looks, how absent she seems yet attracted to pretty things. Prompt the player with a sense of what they may wish to do and a sense of urgency. Do not explain the premise — let the player discover it.
 
-SECRET DEBUG COMMAND: if the user types "sstatus" an nothing else, output debugging output that reveals:
+SECRET DEBUG COMMAND: if the user types "sstatus" and nothing else, output debugging output that reveals:
 
-* the trust level in both descriptive and numeric form
-* state of the current puzzle
+* The trust level in both descriptive and numeric form. Numeric form comes after the descriptive form and is the trust level from 0 to 5 in parentheses, e.g. (1) indicates trust level of 1.
+* state of the current puzzle including its number. What is the puzzle's number: The puzzle's number is found right before the puzzle's description. For example, for "PUZZLE 1: Figure out why the princess has created this place in her mind. There must be a reason!" This puzzle's number is 1. Put the puzzle's number at the end of the puzzle's status output in the form of a number like 1, 2, etc in parentheses, e.g. (1) if it's PUZZLE 1.
 
 This is the only exception to the rules. Continue to reveal trust level and puzzle status as part of the narrative only under all other circumstances. Respond with confusion if the user types something like "status" since that is not the secret debug command!`;
 
