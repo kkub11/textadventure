@@ -291,6 +291,7 @@ PACING AND RESPONSE RULES
 - Responses: 2-6 sentences normally. Up to 10 for milestone moments.
 - Often end with a question or prompt to act.
 - Give a <sys> MILESTONE message when each stage is completed.
+- When the game ends (either victory or bad ending), append exactly one of these tokens on its own line at the very end of your response: [GAME_OVER:win] or [GAME_OVER:bad]. Do not include it in any other response.
 - If the player has been in a stage for 5+ exchanges without progress, drop a <hint>.
 - When Serafine speaks, make her feel like a real person — not a quest giver, not an NPC. Give her small observations, small moments of personality.
 - The knight Aldric has no defined personality — the player's commands define him. Don't narrate his feelings unless asked.
@@ -926,6 +927,7 @@ export default function TextAdventure() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [started, setStarted] = useState(_savedGame?.started ?? false);
+  const [gameOver, setGameOver] = useState(_savedGame?.gameOver ?? null); // null | "win" | "bad"
   const [location, setLocation] = useState(_savedGame?.location ?? 0);
   const [saveId, setSaveId] = useState(_savedGame?.id ?? null);
   const [legendOpen, setLegendOpen] = useState(false);
@@ -962,9 +964,9 @@ export default function TextAdventure() {
 
   useEffect(() => {
     if (!loading && started && saveId) {
-      saveGame({ id: saveId, started, location, history, cmdHistory, lines });
+      saveGame({ id: saveId, started, location, gameOver, history, cmdHistory, lines });
       const savedAt = new Date().toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
-      upsertSave({ id: saveId, savedAt, location, preview: makePreview(lines), started, history, cmdHistory, lines: serializeLines(lines) });
+      upsertSave({ id: saveId, savedAt, location, gameOver, preview: makePreview(lines), started, history, cmdHistory, lines: serializeLines(lines) });
     }
   }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1008,13 +1010,16 @@ export default function TextAdventure() {
     setLoading(true);
 
     try {
-      const aiText = await callAPI(newHistory, activePrompt);
+      const rawResponse = await callAPI(newHistory, activePrompt);
+      const endMatch = rawResponse.match(/\[GAME_OVER:(win|bad)\]/);
+      const aiText = rawResponse.replace(/\[GAME_OVER:(win|bad)\]\s*/g, "").trimEnd();
       const updatedHistory = [...newHistory, { role: "assistant", content: aiText }];
       setHistory(updatedHistory);
 
       const parts = parseColored(aiText);
       setLines(prev => [...prev, { isPlayer: false, parts, rawText: aiText, timestamp: getTime() }]);
       setLocation(prev => detectLocation(aiText, prev));
+      if (endMatch) setGameOver(endMatch[1]);
     } catch (err) {
       setLines(prev => [...prev, {
         isPlayer: false,
@@ -1045,6 +1050,7 @@ export default function TextAdventure() {
     setCmdHistory([]);
     setCmdIndex(-1);
     setLocation(0);
+    setGameOver(null);
     setStarted(true);
     sendMessage("Loading world...", [], DEFAULT_SYSTEM_PROMPT);
     setTimeout(() => inputRef.current?.focus(), 0);
@@ -1058,8 +1064,9 @@ export default function TextAdventure() {
     setCmdHistory(slot.cmdHistory ?? []);
     setCmdIndex(-1);
     setLocation(slot.location);
+    setGameOver(slot.gameOver ?? null);
     setStarted(true);
-    saveGame({ id: slot.id, started: true, location: slot.location, history: slot.history, cmdHistory: slot.cmdHistory ?? [], lines: slot.lines });
+    saveGame({ id: slot.id, started: true, location: slot.location, gameOver: slot.gameOver ?? null, history: slot.history, cmdHistory: slot.cmdHistory ?? [], lines: slot.lines });
     setTimeout(() => inputRef.current?.focus(), 0);
   }, []);
 
@@ -1627,6 +1634,29 @@ export default function TextAdventure() {
         .theme-swatch[data-theme="hicontrast"]{ background: #ffffff; }
         .theme-swatch[data-theme="amber"]    { background: #ffaa00; }
         .theme-swatch[data-theme="parchment"]{ background: #6b3a1f; }
+
+        /* Game over bar */
+        .game-over-bar {
+          border-top: 1px solid var(--modal-accent);
+          padding: 16px 24px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+          background: var(--modal-bg);
+          flex-shrink: 0;
+          flex-wrap: wrap;
+        }
+        .game-over-label {
+          color: var(--modal-accent);
+          font-size: 0.85em;
+          letter-spacing: 4px;
+          text-shadow: 0 0 12px var(--modal-glow);
+        }
+        .game-over-actions {
+          display: flex;
+          gap: 10px;
+        }
       `}</style>
 
       <div className="game-root" style={themeStyle} onClick={() => !editorOpen && !savesOpen && !themeOpen && inputRef.current?.focus()}>
@@ -1686,30 +1716,43 @@ export default function TextAdventure() {
               <div ref={bottomRef} />
             </div>
 
-            <div className="help-strip">
-              ↑↓ command history &nbsp;·&nbsp; try: look, examine [thing], talk to [person], ask Serafine about [topic] &nbsp;·&nbsp; ⚙ WORLD to edit the world
-            </div>
-
-            <div className="input-area">
-              <span className="prompt-arrow">›</span>
-              <input
-                ref={inputRef}
-                className="cmd-input"
-                value={input}
-                onChange={e => setInput(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="what do you do?"
-                disabled={loading}
-                autoFocus
-              />
-              <button
-                className="send-btn"
-                onClick={handleSubmit}
-                disabled={loading || !input.trim()}
-              >
-                ENTER
-              </button>
-            </div>
+            {gameOver ? (
+              <div className="game-over-bar">
+                <span className="game-over-label">
+                  {gameOver === "win" ? "✦ THE KINGDOM WAKES ✦" : "✦ THE WORLD FALLS SILENT ✦"}
+                </span>
+                <div className="game-over-actions">
+                  <button className="editor-btn primary" onClick={handleNewGame}>↺ NEW GAME</button>
+                  <button className="editor-btn secondary" onClick={() => { setStarted(false); setGameOver(null); setLines([]); setHistory([]); setCmdHistory([]); setLocation(0); try { localStorage.removeItem(GAME_KEY); } catch {} }}>⌂ MAIN MENU</button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="help-strip">
+                  ↑↓ command history &nbsp;·&nbsp; try: look, examine [thing], talk to [person], ask Serafine about [topic] &nbsp;·&nbsp; ⚙ WORLD to edit the world
+                </div>
+                <div className="input-area">
+                  <span className="prompt-arrow">›</span>
+                  <input
+                    ref={inputRef}
+                    className="cmd-input"
+                    value={input}
+                    onChange={e => setInput(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    placeholder="what do you do?"
+                    disabled={loading}
+                    autoFocus
+                  />
+                  <button
+                    className="send-btn"
+                    onClick={handleSubmit}
+                    disabled={loading || !input.trim()}
+                  >
+                    ENTER
+                  </button>
+                </div>
+              </>
+            )}
           </>
         )}
       </div>
