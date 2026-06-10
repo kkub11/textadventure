@@ -509,17 +509,13 @@ function savePrompt(p) {
 // ── Parse colored markup from AI response ─────────────────────────────────────
 const TAG_NAMES = "env|item|npc|sys|danger|hint|flavor";
 const STRAY_TAGS = /<\/?[a-z][a-z0-9]*>/gi;
-const tagMap = {
-  env:    COLOR.env,
-  item:   COLOR.item,
-  npc:    COLOR.npc,
-  sys:    COLOR.system,
-  danger: COLOR.danger,
-  hint:   COLOR.hint,
-  flavor: COLOR.flavor,
-};
 
-function parseColored(text, inheritColor = COLOR.env) {
+function tagColor(name) {
+  return { env: COLOR.env, item: COLOR.item, npc: COLOR.npc, sys: COLOR.system, danger: COLOR.danger, hint: COLOR.hint, flavor: COLOR.flavor }[name];
+}
+
+function parseColored(text, inheritColor) {
+  if (inheritColor === undefined) inheritColor = COLOR.env;
   const parts = [];
   const regex = new RegExp(`<(${TAG_NAMES})>([\\s\\S]*?)<\\/\\1>`, "g");
   let last = 0;
@@ -530,7 +526,7 @@ function parseColored(text, inheritColor = COLOR.env) {
       const plain = text.slice(last, match.index).replace(STRAY_TAGS, "");
       if (plain) parts.push({ text: plain, color: inheritColor });
     }
-    const color = tagMap[match[1]];
+    const color = tagColor(match[1]);
     const tag = match[1];
     // Recurse: inner tags inside this tag get their own color; plain text inside inherits this tag's color
     const inner = parseColored(match[2], color);
