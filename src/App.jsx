@@ -558,7 +558,8 @@ function deserializeLines(lines) {
 }
 
 function makePreview(lines) {
-  for (const l of lines) {
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const l = lines[i];
     if (!l.isPlayer && l.rawText) {
       const text = l.rawText.replace(/<[^>]+>/g, "").trim();
       if (text) return text.slice(0, 80) + (text.length > 80 ? "…" : "");
@@ -864,7 +865,7 @@ function SavesPanel({ onClose, onLoad }) {
 
   return (
     <div className="editor-overlay">
-      <div className="editor-panel">
+      <div className="saves-panel">
         <div className="editor-header">
           <span className="editor-title">◈ SAVED GAMES</span>
           <button className="editor-close" onClick={onClose}>✕</button>
@@ -1598,6 +1599,26 @@ export default function TextAdventure() {
         }
         .save-preview { font-size: 0.75em; color: var(--text-dim); line-height: 1.5; }
         .save-actions { display: flex; gap: 8px; margin-top: 4px; }
+
+        /* Saves panel */
+        .saves-panel {
+          background: var(--bg2);
+          border: 2px solid var(--modal-accent);
+          border-radius: 14px;
+          box-shadow: 0 12px 48px rgba(0,0,0,0.7);
+          width: min(480px, 92vw);
+          max-height: 80vh;
+          display: flex; flex-direction: column;
+          font-family: var(--font);
+          overflow: hidden;
+        }
+        .saves-panel .editor-header {
+          background: var(--bg);
+          border-bottom: 1px solid var(--modal-accent);
+        }
+        .saves-panel .editor-body {
+          overflow-y: auto;
+        }
 
         /* Theme picker */
         .theme-panel {
