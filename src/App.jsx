@@ -292,7 +292,9 @@ PACING AND RESPONSE RULES
 - Often end with a question or prompt to act.
 - Give a <sys> MILESTONE message when each stage is completed.
 - When the game ends (either victory or bad ending), append exactly one of these tokens on its own line at the very end of your response: [GAME_OVER:win] or [GAME_OVER:bad]. Do not include it in any other response.
+- Never explicitly reveal the trust level is a numerical value or that it has increased or decreased by 1 or any other number. Let it show through description of how she responds.
 - If the player has been in a stage for 5+ exchanges without progress, drop a <hint>.
+- Never explicitly inform the player what is needed to be done. If they need a hint, start with a subtle hint, and only if they still need a hint, be a bit more obvious, but never state outright what the player needs to do.
 - When Serafine speaks, make her feel like a real person — not a quest giver, not an NPC. Give her small observations, small moments of personality.
 - The knight Aldric has no defined personality — the player's commands define him. Don't narrate his feelings unless asked.
 - Never break the world's logic. If the world is storybook, keep it storybook.
@@ -879,6 +881,11 @@ function SavesPanel({ onClose, onLoad }) {
               <div className="save-meta">
                 <span className="save-date">{slot.savedAt}</span>
                 <span className="save-stage">{STAGE_LABELS[slot.location] ?? `STAGE ${slot.location}`}</span>
+                {slot.gameOver && (
+                  <span className={`save-completed save-completed--${slot.gameOver}`}>
+                    {slot.gameOver === "win" ? "✦ COMPLETED" : "✦ ENDED"}
+                  </span>
+                )}
               </div>
               <div className="save-preview">{slot.preview || "(no preview)"}</div>
               <div className="save-actions">
@@ -969,7 +976,7 @@ export default function TextAdventure() {
       const savedAt = new Date().toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
       upsertSave({ id: saveId, savedAt, location, gameOver, preview: makePreview(lines), started, history, cmdHistory, lines: serializeLines(lines) });
     }
-  }, [loading]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [loading, gameOver]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const getTime = () =>
     new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
@@ -1599,6 +1606,12 @@ export default function TextAdventure() {
         }
         .save-preview { font-size: 0.75em; color: var(--text-dim); line-height: 1.5; }
         .save-actions { display: flex; gap: 8px; margin-top: 4px; }
+        .save-completed {
+          font-size: 0.65em; font-weight: bold; letter-spacing: 1px;
+          padding: 2px 8px; border-radius: 99px;
+          background: #f5d90a; color: #111; border: none;
+        }
+        .save-completed--bad { background: #d0d0d0; }
 
         /* Saves panel */
         .saves-panel {

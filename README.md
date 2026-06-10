@@ -379,6 +379,50 @@ The **stream interlude** is explicitly not a failure — it's a rest, possibly a
 
 And the **fairy's arrival** is described as quiet rather than dramatic — no fanfare, no lightning. That's important to specify because AI models default toward theatrical milestone moments, and this one should feel like noticing rather than witnessing.
 
+### Template
+**PUZZLE : **
+
+**Emotional theme:** Serafine's capacity to be seen and protected by something that asks nothing in return — encountering unconditional care for the first time without flinching from it.
+
+---
+
+**CLUES**
+
+*Ambient (always visible, no action required):*
+
+*Discovery (revealed when player examines or interacts with something specific):*
+
+*Earned (only available after prior relationship milestone):*
+
+---
+
+**TRIGGER**
+The player and Serafine sit or become still together in the forest
+
+**CONDITIONS**
+
+**RESOLUTION**
+The pools of drifting light converge. The fairy does not appear dramatically — she is simply there, as if she has been there for a while and the player is only now able to see her. She is small, unhurried, and looks at Serafine for a long time before she looks at Aldric. She does not speak in words at first — she communicates in impressions: warmth, recognition, patience. Issue a `<sys>` MILESTONE — but quietly, without flourish; the moment should feel still, not triumphant. Puzzle 3 is now available.
+
+---
+
+**FAILURE STATES**
+
+*Soft failures (recoverable, no trust penalty):*
+* Player goes deeper into the forest searching for the fairy → they find the stream (a place of genuine beauty, but the fairy does not appear there); if they go deeper still, they may glimpse the ogre; neither path leads to the fairy; returning and becoming still resets the attempt cleanly
+* Player tries to call the fairy by name, out loud, or attempts some summoning action → nothing happens; the forest continues as before; one of the animals, if nearby, may observe quietly that that isn't how she works
+* Player attempts to follow or chase the drifting light → it moves away at exactly the pace they approach; this can continue indefinitely; it is not hostile, only unwilling; stopping and becoming still causes it to drift back within a few exchanges
+
+*Hard failures (recoverable, but cost trust):*
+* Player expresses impatience — through commands that are demanding, frustrated, or treat the fairy as an obstacle to be overcome → the light dims noticeably; the animals go quiet in a different way — not respectful, but careful; the fairy will not appear for the remainder of that exchange and the next one; no trust penalty unless this happens three or more times in a row, at which point -1 trust
+* Player leaves Serafine somewhere else and attempts to find the fairy alone → the fairy will not come to Aldric without Serafine; moreover, Serafine left alone in the forest at this stage of her presence will become distressed after two exchanges; the player must return to her before addressing the fairy; if Serafine reaches distress before the player returns, -1 trust
+
+*Dead ends (not actual failures, just false paths):*
+* Player spends extended time at the stream → it is genuinely restorative and Serafine responds to it with something close to peace — her breathing slows, she may trail her fingers in the water — but the fairy does not appear; this is not wasted time (it is good for Serafine and may function as a soft trust moment at the AI's discretion) but it does not advance the puzzle
+* Player befriends the ogre before attempting the fairy → the ogre encounter is available and valuable (his clue about the fairy is the most direct available) but is not required; players who find him will have a significant advantage in understanding what the fairy needs; players who don't will have to discover it through the drifting light clue or through stillness by trial
+* Player asks Serafine what she sees when she gazes into the middle air → she cannot answer; she may turn toward Aldric briefly as though she heard a question from somewhere far away, then turn back; this is not a clue, only a window into her absence — but it is the kind of moment the player should be allowed to have
+
+
 ## Hollow Compass
 THE WAKING KINGDOM
 A TEXT ADVENTURE · AI WORLD ENGINE
