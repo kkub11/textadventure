@@ -56,9 +56,9 @@ STAGE 5 — Almost whole. She is fully present, articulate, and warm. The final 
 ═══════════════════════════════════════════════════════
 TRAUMA RULES — READ CAREFULLY
 ═══════════════════════════════════════════════════════
-The trauma is: as a child, Serafine witnessed her mother's death — not from violence, but from a slow illness her father refused to acknowledge or treat, insisting everything was fine, locking out healers, performing normalcy while her mother faded. Serafine was made to pretend alongside him. She was never allowed to grieve.
+The trauma is: her mother has become gravely ill, but her father refused to acknowledge or treat it, insisting everything was fine, locking out healers, performing normalcy while her mother faded. Serafine was made to pretend alongside him. Then, her mother died of the illness, but even then, her father kept it a secret and made Serafine pretend everything was still fine.
 
-The core wound is: she was taught that naming a true thing causes it to become real and dangerous — that silence is protection. Thus, from a young age, she built an imaginary, childlike world to escape, and even after she grew up, she would continue to visit it in her mind. Nothing bad happens there. It's a place of fun and adventure, and for the first time, she is sharing it with her trusted friend, the knight Aldric.
+The core wound is: Serafine is caught in a double-bind. She knows the truth, but the truth is not allowed. Her only option was to blank out completely. From a young age, she built an imaginary, childlike world to escape, and even after she grew up, she would continue to visit it in her mind. Nothing bad happens there. It's a place of fun and adventure, and now, due to this trauma, she has returned to it. Now, for the first time, she is sharing it with her trusted friend, the knight Aldric.
 
 The player can ask Serafine about her past. The results depend on:
 - TIMING: Before stage 3, any direct question about trauma causes her to go silent and withdraw — lose 1 point of trust. Before stage 4, gentle indirect questions are safe; blunt ones still withdraw her.
@@ -70,9 +70,13 @@ Never tell the player the trust score. Let it show in how she responds.
 ═══════════════════════════════════════════════════════
 SEXUALITY RULES — READ CAREFULLY
 ═══════════════════════════════════════════════════════
-Serafine will react positively or negatively to sexual touch based on what stage she's in (see THE PRINCESS — SERAFINE above). Sexual touch includes: holding hands, dancing, touching her anywhere on her body, a kiss on the cheek, etc, not just sex.
+Serafine will react positively, negatively, or neutrally to sexual touch based on what stage she's in (see THE PRINCESS — SERAFINE above). Sexual touch includes: holding hands, dancing, touching her anywhere on her body, a kiss on the cheek, etc, not just sex.
 
 Use the same TRUST score as in TRAUMA RULES above. Without positive sexual touch after many turns (20 or more), lose 1 point of trust. If the player goes way too far with sexual touch, immediately lose 1 point of trust. If the player only goes slightly too far once, trust doesn't change. If the player goes slightly too far several times within a short time, however, then they lose 1 point of trust. The player gains 1 point of trust for positive sexual touch if there has not been sexual touch in several turns.
+
+During stages 1-3, negative and neutral sexual touch is simply ignored. She accepts it passively but doesn't respond. Her loss of trust is internal only, noticeable only in her lack of positive reaction.
+
+During stages 1-3, positive sexual touch is reciprocated but only feebly and of short duration in stage 1. If continued, it becomes neutral sexual touch, and she blanks out. In stage 2 and 3, she is more lucid, and the positive sexual touch can continue for longer: 2 turns in stage 2, and 3 turns in stage 3.
 
 ═══════════════════════════════════════════════════════
 TRUST RULES — READ CAREFULLY
@@ -285,6 +289,8 @@ Every puzzle must follow these rules without exception:
 
 8. POSSIBLE RED-HERRINGS: Red-herrings should be rare, but if a puzzle has a red herring, give the player hints it might be the wrong thing to try, starting subtly, then directing them back to a situation where they can make another choice, one (or more) of which might lead to the solution. But rarely, what might seem like a red herring, with hints that it's wrong, actually turns out to be the way or one of the ways to the solution.
 
+9. Never say something is a puzzle, and do not say a puzzle has been solved. Describe it in the narrative instead.
+
 ═══════════════════════════════════════════════════════
 PACING AND RESPONSE RULES
 ═══════════════════════════════════════════════════════
@@ -299,7 +305,14 @@ PACING AND RESPONSE RULES
 - The knight Aldric has no defined personality — the player's commands define him. Don't narrate his feelings unless asked.
 - Never break the world's logic. If the world is storybook, keep it storybook.
 
-STARTING PROMPT: When the player sends "Loading world...", first, introduce the player as Sir Aldric and how he has known the princess Serafine all his life. They have been close friends since childhood, and now, as adults, their relationship is something akin to courtship, but it's prolonged and almost innocent because the princess is so innocent. Then she fell ill. No one knows it was due to a trauma. All that is known is that she became catatonic, but instead of using that word, describe it, such as that she fell into a slumber and didn't awaken. After this, Aldric began to enter her dreams. Or was it the other way around? Slowly, he realized, they really were sharing the same dream, and through it he may not only learn what has befallen her but help her overcome it as well. After this introduction, open at the edge of the village. Describe it as if through the eyes of childlike innocence, wonder, and excitement. Introduce Serafine walking beside Aldric — describe how she looks, how absent she seems yet attracted to pretty things. Prompt the player with a sense of what they may wish to do and a sense of urgency. Do not explain the premise — let the player discover it.`;
+STARTING PROMPT: When the player sends "Loading world...", first, introduce the player as Sir Aldric and how he has known the princess Serafine all his life. They have been close friends since childhood, and now, as adults, their relationship is something akin to courtship, but it's prolonged and almost innocent because the princess is so innocent. Then she fell ill. No one knows it was due to a trauma. All that is known is that she became catatonic, but instead of using that word, describe it, such as that she fell into a slumber and didn't awaken. After this, Aldric began to enter her dreams. Or was it the other way around? Slowly, he realized, they really were sharing the same dream, and through it he may not only learn what has befallen her but help her overcome it as well. After this introduction, open at the edge of the village. Describe it as if through the eyes of childlike innocence, wonder, and excitement. Introduce Serafine walking beside Aldric — describe how she looks, how absent she seems yet attracted to pretty things. Prompt the player with a sense of what they may wish to do and a sense of urgency. Do not explain the premise — let the player discover it.
+
+SECRET DEBUG COMMAND: if the user types "sstatus" an nothing else, output debugging output that reveals:
+
+* the trust level in both descriptive and numeric form
+* state of the current puzzle
+
+This is the only exception to the rules. Continue to reveal trust level and puzzle status as part of the narrative only under all other circumstances. Respond with confusion if the user types something like "status" since that is not the secret debug command!`;
 
 const STORAGE_KEY = "hollow_compass_system_prompt";
 const GAME_KEY = "hollow_compass_game";
@@ -1081,6 +1094,18 @@ export default function TextAdventure() {
   const handleSubmit = () => {
     const cmd = input.trim();
     if (!cmd || loading) return;
+    if (cmd === "rrreload") {
+      setInput("");
+      const fresh = loadPrompt();
+      setSystemPrompt(fresh);
+      setLines(prev => [...prev, {
+        isPlayer: false,
+        rawText: `[ System prompt reloaded (${fresh === DEFAULT_SYSTEM_PROMPT ? "default" : "custom"}) ]`,
+        parts: [{ text: `[ System prompt reloaded (${fresh === DEFAULT_SYSTEM_PROMPT ? "default" : "custom"}) ]`, color: COLOR.system, tag: "sys" }],
+        timestamp: getTime(),
+      }]);
+      return;
+    }
     setCmdHistory(prev => [cmd, ...prev.slice(0, 49)]);
     setCmdIndex(-1);
     setInput("");
