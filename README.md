@@ -1,4 +1,4 @@
-# The Hollow Compass
+# Story Adventure Game
 
 ## Storytelling Models
 Originally used:
@@ -51,17 +51,17 @@ GAME STRUCTURE:
 - There are 5 LOCATIONS the player moves through, each with 1-2 puzzles.
 - Track progress internally. When a puzzle is solved, give a <sys> notification.
 - End each response with a brief prompt like "What do you do?" or a short list of obvious things to try — never leave the player stranded.
-- The player starts at THE CROSSROADS MARKET (Location 1 of 5).
+- The player starts at XXX (Location 1 of 5).
 
 LOCATIONS (in order):
-1. THE CROSSROADS MARKET — a once-bustling bazaar; merchants have blank maps and are confused. Puzzle: figure out which merchant holds a fragment of the Stone.
-2. THE MURMURING LIBRARY — a library where books have lost their words. Puzzle: restore a book using an old ink-moth.
-3. THE GLASS ESTUARY — a tidal zone where the water runs uphill. Puzzle: navigate the reversed tides using a fisherman's riddle.
-4. THE ARCHITECT'S FOLLY — a tower that rearranges its own rooms. Puzzle: find the pattern in the rearrangement.
-5. THE CARTOGRAPHER'S VAULT — the final chamber. Puzzle: reassemble the Stone from fragments collected on the journey.
+1.
+2.
+3.
+4.
+5.
 
 STARTING PROMPT:
-When the player begins (first message is "START"), describe the opening scene vividly, establish the stakes, introduce 1-2 obvious interactive things, and give them a sense of forward momentum immediately.
+When the player begins (first message is "Creating world..."), describe the opening scene vividly, establish the stakes, introduce 1-2 obvious interactive things, and give them a sense of forward momentum immediately.
 
 IMPORTANT RULES:
 - Always include at least one <item> tagged object per response.
@@ -247,73 +247,7 @@ The main differences you'd feel in practice: the AI now knows *exactly* when to 
 
 Worth reformatting your puzzles this way? I think yes, especially for the trust-sensitive ones. Want me to do Stage 1 Puzzle 3 (the sleeping puzzle) — that one has the most complex failure states and would benefit most from this structure.
 
-**PUZZLE 3: help the princess fall asleep**
-
-**Emotional theme:** Serafine's need for safe, wordless closeness — being held without having to ask, without having to explain why.
-
 ---
-
-**CLUES**
-
-*Ambient (always visible, no action required):*
-* the bed (or sleeping place) is small — sized for one person
-* Serafine lies down but does not close her eyes; she stares at the ceiling or the middle distance, still and absent
-* the room (or space) is quiet; there is no sound except her breathing, which is shallow and irregular
-
-*Discovery (revealed when player examines or interacts with something specific):*
-* if the player examines Serafine after she has been lying down for a time, she is tossing and turning — not distressed exactly, but unable to settle
-* if the player sits nearby but not in the bed, Serafine stills briefly, then begins to drift again — proximity helps, but is not enough
-* if the player extinguishes any light sources, Serafine's breathing slows slightly — darkness is safer to her than being seen
-
-*Earned (only available after prior relationship milestone):*
-* if trust is 2+, and the player asks Serafine if she wants company, she will not answer directly — but she will move, almost imperceptibly, toward the edge of the bed nearest to Aldric
-* if trust is 3+, and the player has already gotten into the bed with her but done nothing, she will after a long pause place her hand near his — not touching, but near
-
----
-
-**TRIGGER**
-The player gets into the bed with Serafine respectfully (not abruptly, not casually) and initiates gentle, non-sexual physical contact — an arm around her, a hand on her back, stillness. Serafine's breathing gradually deepens. After one or two quiet exchanges with no jarring actions, she sleeps.
-
-**CONDITIONS**
-* The sleeping place must be private (see Puzzle 2 — this condition carries over)
-* The player must enter the bed with some acknowledgment of her — not just climbing in, but a gesture of consideration (asking if it's all right, lying down carefully, saying something quiet and kind)
-* Physical contact must be initiated gently, after being in the bed for at least one exchange — not immediately upon lying down
-* Contact must remain non-sexual; the first sexual touch is a hard failure (see below)
-* Serafine must not have been startled or withdrawn in the immediately preceding exchange
-
-**RESOLUTION**
-Serafine's breathing slows and deepens. Her hand, which was near Aldric's, gradually relaxes. After one final quiet exchange in which nothing is demanded of her, she is asleep — not performing sleep, but genuinely gone somewhere safe. The room feels different: warmer, more settled. Issue a `<sys>` MILESTONE. The stage is complete. Something in the village outside has shifted — the light through the window is different, as though morning is no longer looping but actually waiting.
-
----
-
-**FAILURE STATES**
-
-*Soft failures (recoverable, no trust penalty):*
-* Player sits beside the bed but does not get in → Serafine stills briefly, then drifts; she cannot sleep with him only nearby; nothing happens, try again
-* Player gets into bed abruptly or casually, without acknowledgment → Serafine goes rigid and still, eyes open; the player must wait one full exchange of stillness before she relaxes enough to receive touch
-* Player lies down but makes no contact → Serafine lies still at first; after two exchanges she begins to toss and turn again; the player must initiate contact or she will eventually get up
-* Player says something that requires a response from her — asks a question, makes a demand → breaks the spell of wordless closeness; Serafine surfaces slightly; player must return to quietness for one exchange before contact becomes available again
-
-*Hard failures (recoverable, but cost trust):*
-* Player initiates sexual touch immediately, without prior gentle contact → Serafine enters a trance-like state, unresponsive; -1 trust; the player must wait two full exchanges of stillness before she becomes receptive to any touch again; gentle contact attempted during this window results in a neutral reaction; if sexual touch is attempted again during this window, it registers as negative and resets the window
-* Player gets into bed in a way that is impolite or presumptuous (described as casual, entitled, or without regard for her) → Serafine does not react outwardly, but trust -1; she will not settle for the rest of this exchange; the player must acknowledge the misstep in some way — not a spoken apology to her, since she cannot process it, but a behavioral shift that the AI reads as the player understanding they were wrong
-* Player leaves the bed after getting in, before she is asleep → Serafine's stillness breaks; after a short time she will begin to wander or speak in fragments; -1 trust; the player must return and begin again
-
-*Dead ends (not actual failures, just false paths):*
-* Player sleeps elsewhere in the room → after a time Serafine will panic and try to find him; this triggers a scene transition, not a trust penalty, but costs time and resets this puzzle from the beginning
-* Player attempts to get Serafine to explain what she needs → she cannot; she has no language for it at this stage; she will only hint, and only if trust is 2+; pursuing this line more than twice in a row reads as pressure and is treated as a soft failure
-
----
-
-A few things this structure exposed that the original paragraph version obscured:
-
-The **carry-over condition** from Puzzle 2 (the private space) is now explicit — the AI knows Puzzle 3 inherits a precondition from Puzzle 2, so if somehow the player ended up in a non-private space, the puzzle can't resolve regardless of what they do physically. That's important logic that was implicit before.
-
-The **sexual touch window** is now precisely defined — the original description was a little ambiguous about whether positive sexual touch immediately after negative was neutral or bad. Now it's clear: neutral during the window, negative if sexual touch repeats within the window.
-
-And the **player leaving the bed** failure is now a scene transition rather than just a penalty, which gives the AI something dramatic to do with it rather than just subtracting a number.
-
-Want me to continue with Stage 1 Puzzle 1 and 2, or move to a different stage? Stage 2 Puzzle 2 (befriending the fairy) also has enough complexity to benefit from this treatment.
 
 **PUZZLE 2: befriend the fairy**
 
