@@ -74,7 +74,7 @@ const GAME = {
   storageKey: "waking_kingdom",
 
   // Model to use for this game's AI responses.
-  model: "deepseek/deepseek-v3.2-20251201",
+  model: "deepseek/deepseek-v4-flash",
 
   // ── Stages ────────────────────────────────────────────────────────────────
   //

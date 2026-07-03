@@ -748,17 +748,40 @@ export default function TextAdventure() {
   }, []);
 
   const callAPI = useCallback(async (msgs, prompt) => {
-    const res = await fetch("/api/anthropic/v1/messages", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: GAME.model,
-        max_tokens: 1000,
-        system: prompt,
-        messages: msgs,
-      }),
-    });
-    const data = await res.json();
+    const requestBody = {
+      model: GAME.model,
+      max_tokens: 1000,
+      system: prompt,
+      messages: msgs,
+    };
+    console.log("[callAPI] model:", GAME.model);
+    console.log("[callAPI] fetch URL:", "/api/anthropic/v1/messages");
+    console.log("[callAPI] request body:", JSON.stringify(requestBody, null, 2));
+
+    let res;
+    try {
+      res = await fetch("/api/anthropic/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(requestBody),
+      });
+    } catch (networkErr) {
+      console.error("[callAPI] Network error (fetch threw):", networkErr);
+      throw networkErr;
+    }
+
+    console.log("[callAPI] HTTP status:", res.status, res.statusText);
+
+    let data;
+    try {
+      data = await res.json();
+    } catch (parseErr) {
+      const raw = await res.text().catch(() => "(could not read body)");
+      console.error("[callAPI] Failed to parse JSON. Raw response body:", raw);
+      throw parseErr;
+    }
+
+    console.log("[callAPI] response data:", JSON.stringify(data, null, 2));
     return data.content?.map(b => b.text || "").join("") || "(No response)";
   }, []);
 
