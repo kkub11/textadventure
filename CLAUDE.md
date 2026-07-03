@@ -1,12 +1,14 @@
-# CLAUDE.md — The Waking Kingdom
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## What This Project Is
 
-An AI-powered text adventure game built in React/Vite. The player is SIR ALDRIC, a knight escorting PRINCESS SERAFINE through a fairytale world that exists inside her catatonic mind. Each puzzle repairs an aspect of her broken psyche and restores her sanity incrementally. The world is authored — not freeform — with fixed emotional arcs, structured puzzle stages, and a trust mechanic where *how* the player speaks matters as much as *what* they do.
+A multi-game scaffold for AI-powered text adventure games built in React/Vite. The first game, **The Waking Kingdom**, casts the player as SIR ALDRIC escorting PRINCESS SERAFINE through a fairytale world inside her catatonic mind. Each puzzle repairs her psyche incrementally. The world is authored — not freeform — with fixed emotional arcs, structured puzzle stages, and a trust mechanic where *how* the player speaks matters as much as *what* they do.
 
-A second game in development shares the same engine: an untitled romantasy game starring CLARA ROWAN, a 22-year-old woman from New England with a forgotten ancestral pact with the fae, pulled into a fae court through a bookstore threshold.
+A second game in development: **Clara Rowan**, a romantasy starring a 22-year-old woman from New England pulled into a fae court through a bookstore threshold.
 
-Both games run on the same React engine with different system prompts.
+Both games run on the same React engine (`src/App.jsx`) with different game definition files in `src/prompts/`.
 
 ---
 
@@ -17,7 +19,7 @@ Both games run on the same React engine with different system prompts.
 - **API proxy:** Vite dev proxy (injects OpenRouter key server-side, never exposed to client)
 - **Styling:** Inline CSS in JSX (retro terminal aesthetic, CRT scanlines, VT323 + Share Tech Mono fonts)
 - **State:** React useState/useCallback (no Redux, no external state library)
-- **Storage:** localStorage (system prompt persistence across sessions)
+- **Storage:** localStorage (game state and prompt persistence, namespaced per game)
 - **Deployment target:** Itch.io (static build via `npm run build`, zip `dist/`)
 
 ---
@@ -27,39 +29,121 @@ Both games run on the same React engine with different system prompts.
 ```
 /
 ├── src/
-│   ├── App.jsx              # Main game component (The Waking Kingdom)
-│   ├── clara/
-│   │   └── App.jsx          # Clara Rowan / fae romantasy game (future)
+│   ├── App.jsx              # Main game engine — all components, all state
 │   └── prompts/
-│       ├── wakingKingdom.js # System prompt for The Waking Kingdom
-│       └── claraRowan.js    # System prompt for the fae game (future)
-├── vite.config.js           # OpenRouter proxy config (API key lives here)
-├── CLAUDE.md                # This file
+│       └── wakingKingdom.js # Waking Kingdom game definition (GAME object)
+├── vite.config.js           # OpenRouter proxy config — API key lives here
 └── dist/                    # Built output (gitignored, uploaded to Itch.io)
 ```
+
+To add a new game: create a new file in `src/prompts/`, export a `GAME` object (see structure below), and swap the import in `App.jsx`.
+
+---
+
+## Commands
+
+```bash
+npm run dev      # Start dev server (localhost:5173)
+npm run build    # Build for production (output: dist/)
+npm run lint     # ESLint check
+npm run preview  # Preview production build locally
+```
+
+If `vite` is not on `$PATH`, use `./node_modules/.bin/vite` directly. Run `npm install` first if `node_modules/` is missing.
+
+---
+
+## Architecture: The GAME Object
+
+Each game is defined by a single default export from its prompt file. `App.jsx` imports this as `GAME` and derives everything from it. The `GAME` object shape:
+
+```js
+const GAME = {
+  title: "THE WAKING KINGDOM",      // shown on splash + header
+  tagline: "...",                    // splash subtitle (use \n for line breaks)
+  splashDetail: "...",               // optional smaller splash text
+  startLabel: "BEGIN JOURNEY",       // start button text
+  gameOverWin: "✦ THE KINGDOM WAKES ✦",
+  gameOverBad: "✦ THE WORLD FALLS SILENT ✦",
+  storageKey: "waking_kingdom",      // localStorage namespace — unique per game
+  model: "deepseek/deepseek-v3.2-20251201",
+  stages: [
+    {
+      label: "VILLAGE",              // progress bar label
+      header: `── STAGE 1: ... ──\n...`,  // stage context injected into prompt
+      detectWith: ["idyllic village", "the village"],  // strings/regex to detect this stage
+      puzzles: [`PUZZLE 1: ...`, `PUZZLE 2: ...`],     // puzzle descriptions
+    },
+    // ... one entry per stage
+  ],
+  characterProgression: [
+    `STAGE 1 — Almost absent. ...`,  // one per stage, parallel to stages[]
+  ],
+  intro: `You are the narrator...`,  // opening system prompt section
+  middle: `\n═══ TRAUMA RULES...`,   // injected between character state and stage
+  end: `\n═══ PUZZLE DESIGN RULES...`, // closing system prompt section
+};
+```
+
+**`detectWith`** entries are plain strings or regex patterns. The engine tests each with `new RegExp(p, "i").test(aiResponseText)`. No JS regex syntax required — a game author can just write the words the AI might say when entering that stage.
+
+Adding or removing a stage requires only changing the `stages` and `characterProgression` arrays in the prompt file. The engine clamps all indices dynamically.
+
+---
+
+## Architecture: How the System Prompt Works
+
+The system prompt is assembled dynamically every turn, keeping only the current stage + current puzzle:
+
+```js
+buildDynamicPrompt(stageIndex, puzzleIndex)
+// → GAME.intro + GAME.characterProgression[s] + GAME.middle + stage.header + stage.puzzles[p] + GAME.end
+```
+
+`DEFAULT_SYSTEM_PROMPT` (all stages + all puzzles) is assembled once for the World Editor's reset function. When a player customizes the prompt via the World Editor, the full custom prompt is sent instead.
+
+The World Editor's AI call uses `anthropic/claude-sonnet-4-5` (not DeepSeek) for generating proposed prompt edits.
+
+---
+
+## Architecture: State and Storage
+
+All localStorage keys are derived from `GAME.storageKey`, keeping games isolated:
+
+| Key pattern | Contents |
+|---|---|
+| `{storageKey}_system_prompt` | Active system prompt if player has edited it via World Editor |
+| `{storageKey}_game` | Current in-progress game (lines, history, location, puzzle index) |
+| `{storageKey}_saves` | Array of named save slots |
+| `{storageKey}_theme` | Active theme ID (`"terminal"`, `"dark"`, `"hicontrast"`, `"amber"`, `"parchment"`) |
+
+For The Waking Kingdom, `storageKey = "waking_kingdom"`.
+
+---
+
+## Architecture: Theme System
+
+Five themes defined in the `THEMES` object. Each provides:
+- `colors`: overrides the `COLOR` object (used by `parseColored` and `TermLine`)
+- `vars`: CSS custom properties injected as inline style on `.game-root` via `themeStyle`
+- `font`: font-family for the entire game
+
+`applyThemeColors(themeId)` must be called at startup (before first render) and when the theme changes, so that `parseColored` uses the right colors when re-parsing stored `rawText`.
+
+---
+
+## Architecture: Progress and Puzzle Tracking
+
+- `location` (0 to `stages.length - 1`): current stage index, advances only forward, detected via `detectLocation()` on each AI response
+- `puzzle` (0–N): current puzzle index within the stage, advances on `[PUZZLE_COMPLETE]` token in AI response, resets to 0 on stage advance
+- `detectLocation()` iterates `GAME.stages` in reverse (highest wins), testing each stage's `detectWith` patterns
+- Game over detected via `[GAME_OVER:win]` or `[GAME_OVER:bad]` tokens stripped from AI response before display
 
 ---
 
 ## API Configuration
 
-The OpenRouter key is injected by Vite's dev proxy and must never appear in client-side code. All API calls use the relative path `/api/anthropic/v1/messages`.
-
-```js
-// vite.config.js
-server: {
-  proxy: {
-    '/api/anthropic': {
-      target: 'https://openrouter.ai',
-      changeOrigin: true,
-      rewrite: (path) => path.replace(/^\/api\/anthropic/, '/api'),
-      headers: {
-        'Authorization': 'Bearer YOUR_OPENROUTER_API_KEY',
-        'HTTP-Referer': 'http://localhost:5173',
-      },
-    },
-  },
-}
-```
+The OpenRouter key lives in `vite.config.js` and is injected as an `Authorization` header by the Vite proxy. All API calls use the relative path `/api/anthropic/v1/messages` — never the full OpenRouter URL in client code.
 
 For production (Itch.io deploy), the proxy must be replaced with a lightweight backend (Cloudflare Worker or similar) that holds the key and forwards requests.
 
@@ -88,7 +172,7 @@ AI responses use XML tags that the parser converts to colored spans:
 ## The World Editor
 
 Players can edit the system prompt mid-game via the ⚙ WORLD button. On approval:
-1. New prompt saves to `localStorage` under `hollow_compass_system_prompt`
+1. New prompt saves to `localStorage` under `{storageKey}_system_prompt`
 2. Last AI response is stripped from the terminal
 3. A `[ World updated — regenerating... ]` system message appears
 4. The last player command is re-sent using the new prompt
@@ -104,7 +188,7 @@ The editor has three tabs: FEEDBACK (AI rewrites from natural language), PROPOSE
 - **Trust system (0–5):** Tracked internally by the AI. Never shown to player. Expressed through Serafine's responsiveness and depth of reply.
 - **How you speak matters:** Gentle/blunt, early/late, earned/unearned — all affect trust differently. Same information asked at the wrong time costs trust.
 - **Puzzle design contract:** Every puzzle must have ≥2 observable clues before solution is reachable. No arbitrary inventory. Solutions feel inevitable in retrospect.
-- **Progress bar:** 5 stages (VILLAGE → FOREST → CASTLE → LAKE → GARDEN). Location detected from AI response text via regex.
+- **Progress bar:** 5 stages (VILLAGE → FOREST → CASTLE → LAKE → GARDEN). Location detected from AI response text.
 
 ### Serafine's arc by stage
 | Stage | Her state |
@@ -145,10 +229,10 @@ Dead ends: [false paths, not failures]
 ## Clara Rowan — Game Design Notes (In Development)
 
 ### Core concept
-Romantasy / sapphic / adult content. Clara Rowan (22, New England, works from home as a freelance writer, quiet and socially isolated) is pulled into a fae court through a bookstore threshold. Her family has a forgotten ancestral pact with a fae cabal — rebels within the court who believe in connection with humans while the majority have withdrawn. She is their last attempt at a desperate measure.
+Romantasy / sapphic or heterosexual / adult content. Clara Rowan (22, New England, works from home as a freelance writer, quiet and socially isolated) is pulled into a fae court through a bookstore threshold. Her family has a forgotten ancestral pact with the faerie realm. She is approached by an emissary from a cabal of fae — rebels within the court who believe in connection with humans while the majority have withdrawn. She is their last attempt at a desperate measure.
 
 ### What makes Clara uniquely useful to the fae
-She perceives fae when modern humans can't. Not a special power — a quality of attention she developed through years of quiet, private belief. A fae who is genuinely perceived by Clara becomes more coherent, more individuated, more capable of acting in the world. This is what the cabal needs. The court cannot afford for this to be true.
+She believes in the fae in the modern world where most people do not. This makes her more capable of seeing them. Not a special power — a quality of attention she unintentionally developed after years of simply being quiet and opening to nature. A fae who is genuinely perceived by Clara becomes more coherent, more individuated, more capable of acting in the world. This is what the cabal needs. The court cannot afford for this to be true.
 
 ### The fae's alien cognition rule
 Fae understand human values perfectly. They simply don't experience them as binding. A fae can hug Clara after devastating her and feel no contradiction. Warmth and accountability are completely decoupled. Write this consistently — never as coldness, always as genuine warmth with absent guilt.
@@ -184,33 +268,34 @@ The cabal doing things that look like morally grey fae behavior but are actually
 ## Development Conventions
 
 ### When modifying system prompts
+- Edit `src/prompts/wakingKingdom.js` (or the relevant prompt file) — do not inline content in `App.jsx`
 - Never alter the COLOR MARKUP SYSTEM section
 - Keep `<sys>` MILESTONE triggers specific and unambiguous
 - All new puzzles must follow the puzzle structure format above
-- Test that the AI fires milestones at the right moment, not too early
+- `detectWith` entries: plain strings are fine; regex patterns also work (tested with `new RegExp(p, "i")`)
 
-### When adding new stages
-- Update the progress bar labels array
-- Update the `detectLocation()` regex
-- Update the stage count in the splash screen copy if needed
+### When adding new stages to a game
+- Add the stage to `stages[]` in the prompt file with `label`, `header`, `detectWith`, and `puzzles`
+- Add a matching entry to `characterProgression[]` at the same index
+- The engine derives stage count, progress bar labels, and index clamping from these arrays automatically — no changes to `App.jsx` needed
+
+### When creating a new game
+1. Create `src/prompts/yourGame.js` using the GAME object structure above
+2. Set a unique `storageKey` (e.g. `"clara_rowan"`) to keep localStorage separate from other games
+3. Change the import in `src/App.jsx`: `import GAME from "./prompts/yourGame.js";`
 
 ### API calls
 - Always use `/api/anthropic/v1/messages` (never the full OpenRouter URL in client code)
-- Model string: `deepseek/deepseek-v3.2-20251201`
+- Main game model: set via `GAME.model` in the prompt file
+- World Editor model: `anthropic/claude-sonnet-4-5`
 - `max_tokens: 1000` (sufficient for game responses, adjust if needed)
 - Full conversation history sent every turn (no external memory)
 
+### Hidden commands (not documented in the UI)
+- `sstatus` — debug command the AI recognizes: outputs trust level and current puzzle number
+- `rrreload` — client-side command handled before API call: reloads the system prompt from localStorage
+
 ### Known issues / watch for
-- Long sessions: AI may lose track of trust score or prior Serafine state. Consider periodic state injection into the prompt if this becomes a problem.
-- localStorage system prompt: resets across browsers/devices. Feature, not bug — each installation starts clean.
+- Long sessions: AI may lose track of trust score or prior character state. Consider periodic state injection into the prompt if this becomes a problem.
+- localStorage system prompt resets across browsers/devices. Feature, not bug — each installation starts clean.
 - Vite proxy only works in dev. Production needs a real backend proxy.
-
----
-
-## Commands
-
-```bash
-npm run dev      # Start dev server (localhost:5173)
-npm run build    # Build for production (output: dist/)
-npm run preview  # Preview production build locally
-```
