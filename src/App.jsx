@@ -747,6 +747,45 @@ export default function TextAdventure() {
     return current;
   }, []);
 
+	/* From when old deepseek stopped working so maybe unnecessary extra stuff but keep cuz maybe better
+  const callAPI = useCallback(async (msgs, prompt) => {
+    try {
+      // 1. Ensure you are targeting an OpenAI/OpenRouter compatible backend route 
+      // If your backend proxy transforms the object, make sure it maps to OpenRouter's URL
+      //const res = await fetch("/api/openrouter/v1/chat/completions", {
+      const res = await fetch("/api/anthropic/v1/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          // 2. Use a valid OpenRouter model slug (e.g., deepseek-v4-flash or deepseek-v4-pro)
+          model: "deepseek/deepseek-v4-flash",
+          max_tokens: 1000,
+          // 3. OpenRouter expects the system prompt inside the messages array, not a top-level 'system' key
+          messages: [
+            ...(prompt ? [{ role: "system", content: prompt }] : []),
+            ...msgs
+          ],
+        }),
+      });
+
+      if (!res.ok) {
+        // Expose the raw error from your proxy/OpenRouter instead of failing silently
+        const errorText = await res.text();
+        throw new Error(`API Error (${res.status}): ${errorText}`);
+      }
+
+      const data = await res.json();
+    
+      // 4. OpenRouter uses standard OpenAI response format parsing
+      return data.choices?.[0]?.message?.content || "(No response)";
+
+    } catch (error) {
+      console.error("Connection or API Failure:", error);
+      return `Error: ${error.message}`;
+    }
+  }, []);
+
+*/
   const callAPI = useCallback(async (msgs, prompt) => {
     const res = await fetch("/api/anthropic/v1/messages", {
       method: "POST",

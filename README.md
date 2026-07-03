@@ -425,3 +425,42 @@ You approach the nearest mural — it depicts a sweeping landscape with mountain
 16:02>hold other fragments near mural
 You lift your satchel, letting the four fragments hover near the blank spot in the mural. Their glow intensifies, painting the air with shimmering light. The mural responds. The pigments around the empty space begin to BLEED — not downward, but upward, lifting from the stone in threads of color and memory. They weave together in midair, coalescing, solidifying... ...into the fifth and final fragment, formed from the very essence of the First Map. It descends gently into your waiting hand, warm and humming with ancient power. FINAL FRAGMENT ACQUIRED! (5 of 5) All five fragments now vibrate in unison, pulling toward the central pedestal. They want to be whole. "Elan," Senna says quietly, her eyes wide. "It's time." The pedestal's five slots glow, awaiting the Stone's return. Around you, the murals have fully restored — a complete, living atlas covering the walls. **Do you place the fragments in the pedestal?**
 With careful reverence, you place each fragment into its corresponding slot on the pedestal. They click into place with soft, final sounds — like five locks opening. For a moment, nothing happens. Then light erupts — not blinding, but deep and gentle, like dawn spreading across a sleeping world. The fragments fuse. Cracks seal. The Cartographer's Stone becomes whole again — a perfect, palm-sized orb of pale marble, etched with living, shifting maps that flow across its surface like water. THE CARTOGRAPHER'S STONE IS RESTORED. Outside the cavern, across the world, every blank map begins to glow faintly. Words return. Coastlines redraw. Roads remember their paths. The world is remembered. Senna places a hand on your shoulder, her eyes shining. "You did it, Elan. You didn't just restore a stone. You restored memory itself." The Stone pulses once in your hand, then settles into a warm, constant glow. It feels like a heartbeat — the heartbeat of a world that can no longer be forgotten. QUEST COMPLETE. THE HOLLOW COMPASS IS WHOLE AGAIN. **The End.**
+
+== ai advice ==
+Smart pivot. Chasing the top genres with a part-time team of three is how you spend a year and sell 200 copies. A niche with a loyal, underserved audience that talks to each other is a much better bet.Here's the honest picture, ranked by fit for a part-time team of three with a small budget:
+
+---
+
+**The single most underserved niche for your specific engine: Western otome**
+
+Global otome game revenue totaled approximately $5.69 billion in 2025 and is projected to climb to $8.88 billion by 2030 — a 9.3% CAGR that has nearly doubled in five years, outpacing overall mobile game growth. And yet North America leads with over 40% of market share at $2.11 billion in 2024, while the genre remains dominated by Japanese IP holders who are only recently beginning aggressive localization efforts.
+
+That gap — a massive English-speaking audience hungry for romance-driven interactive fiction, being served almost entirely by Japanese studios who have to translate and culturally adapt — is your opening.
+
+Here's why your engine is unusually well-suited to it specifically:
+
+Your trust system, the mechanic where *how* you speak matters as much as *what* you do, is exactly what otome players say they want and almost never get. Static otome games give you dialogue menus. Yours lets you actually talk to the character. Technological advancements in dialogue systems and branching narrative engines are cited as a primary driver of the otome market's growth — you're already building that technology.
+
+The global female gaming audience now represents nearly 45% of all gamers in key markets, and is described as largely underserved for targeted content. [Certain] These players spend significantly — the average revenue per user benchmark of $16–17 in leading otome titles dwarfs casual puzzle game ARPU and reflects deep spending when narrative, aspirational art, and parasocial connection align.
+
+---
+
+**Four other niches worth considering, ranked honestly:**
+
+**Cozy mystery** — [Likely] a growing audience, predominantly female 25–45, that pays reliably for puzzle-driven narrative with low stakes and warm atmosphere. Think Agatha Christie meets AI. Your puzzle design philosophy (fair clues, no arbitrary inventory, emotional resonance) maps perfectly. Less competition than horror, more mainstream than otome.
+
+**Historical fiction with agency** — [Guessing] an underserved PC niche. Players who want to be in a specific era — Regency England, Edo Japan, ancient Rome — and actually *talk* to historical-feeling characters rather than choose from menus. Extremely loyal audience, strong Itch.io presence, almost no AI competition yet.
+
+**Therapeutic / mental health adjacent** — [Guessing] small but growing. Your current princess-trauma story actually fits here more than it fits mainstream gaming. There's a real audience for games that process grief, anxiety, and recovery through fiction — but monetization is harder and Steam is the wrong platform for it. Itch.io and direct sales work better.
+
+**Tabletop RPG companion / solo play** — [Guessing] a niche that exploded during COVID and never fully contracted. D&D players who want to solo-play a campaign with an AI dungeon master that actually remembers the rules and maintains consistency. Extremely vocal community, strong word-of-mouth, willing to pay for quality tools.
+
+---
+
+**The uncomfortable strategic point**
+
+Your current game — the knight and the catatonic princess — is actually closest to otome in its bones already. The trust system, the companion who gradually opens up, the emphasis on *how* you speak rather than what you choose — that's the otome formula. The main thing separating it from that market is the player character's gender and the romantic framing.
+
+You don't necessarily need to abandon the story you're building. But it's worth knowing that a relatively small pivot in framing — the player as a young woman, the knight as a romantic interest rather than a player avatar, the healing arc reframed as emotional intimacy rather than rescue — would move you from a niche with uncertain monetization into one worth $5.69 billion annually with a proven willingness to spend.
+
+That's a creative decision, not just a business one. But you should make it consciously.
